@@ -1,0 +1,1334 @@
+<!DOCTYPE html>
+<html lang="pl">
+
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>GPI vs PKB — Polska 2024/2025 · Nowa Miara Sukcesu</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+  <script src="https://unpkg.com/lucide@latest"></script>
+  <link
+    href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800;900&family=Fraunces:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;600&display=swap"
+    rel="stylesheet">
+  <style>
+    :root {
+      --moss-50: #f3f7f3;
+      --moss-100: #e3eee2;
+      --moss-200: #c6dcc4;
+      --moss-300: #9bc098;
+      --moss-500: #4f8a4a;
+      --moss-600: #3b6e37;
+      --moss-700: #2f562d;
+      --moss-800: #233f22;
+      --moss-900: #15281a;
+      --bone: #f7f6f2;
+      --ink: #0f1411;
+    }
+
+    html { scroll-behavior: smooth; }
+    body {
+      font-family: 'Inter', sans-serif;
+      background: var(--bone);
+      color: var(--ink);
+    }
+    .font-display { font-family: 'Fraunces', serif; font-feature-settings: "ss01"; }
+    .font-mono    { font-family: 'JetBrains Mono', monospace; }
+
+    .grain::before {
+      content: ""; position: fixed; inset: 0; pointer-events: none; z-index: 1;
+      background-image: radial-gradient(rgba(15, 20, 17, 0.035) 1px, transparent 1px);
+      background-size: 3px 3px; opacity: .6;
+    }
+
+    .section { min-height: 100vh; padding: 6rem 1.5rem; position: relative; }
+    .nav-dot { transition: all .3s ease; }
+    .nav-dot.active { background: var(--moss-700); transform: scale(1.6); }
+
+    /* hero typography animation */
+    .reveal-line {
+      overflow: hidden;
+      padding-block: 0.12em 0.18em;
+      line-height: 1.05;
+    }
+    .reveal-line span {
+      display: inline-block; transform: translateY(110%);
+      animation: rise .9s cubic-bezier(.2, .7, .2, 1) forwards;
+      padding-bottom: 0.05em;
+    }
+    .reveal-line span:nth-child(2) { animation-delay: .1s; }
+    .reveal-line span:nth-child(3) { animation-delay: .2s; }
+    @keyframes rise { to { transform: translateY(0); } }
+
+    .ticker { font-variant-numeric: tabular-nums; letter-spacing: -0.03em; }
+
+    /* GDP odometer "rolling" */
+    .odometer-wheel {
+      background: linear-gradient(180deg, #0f1411 0%, #1a221c 50%, #0f1411 100%);
+      border: 1px solid #2a3328;
+      box-shadow: inset 0 4px 10px rgba(0, 0, 0, .6), 0 1px 0 rgba(255, 255, 255, .04);
+    }
+
+    .ledger-row { border-bottom: 1px dashed rgba(15, 20, 17, .18); }
+
+    /* welfare scale */
+    .scale-beam { transition: transform .8s cubic-bezier(.2, .8, .2, 1); transform-origin: 50% 100%; }
+    .pan        { transition: transform .8s cubic-bezier(.2, .8, .2, 1); }
+
+    .chip {
+      transition: transform .15s ease, box-shadow .2s ease, background .2s ease;
+      user-select: none;
+    }
+    .chip:hover { transform: translateY(-2px); }
+    .chip.active { box-shadow: 0 8px 24px -8px rgba(47, 86, 45, .45); }
+    .chip[data-side="plus"].active  { background: var(--moss-700); color: var(--bone); }
+    .chip[data-side="plus"].active  .chip-meta { color: rgba(243,247,243,.7); }
+    .chip[data-side="minus"].active { background: #7a2a2a; color: var(--bone); }
+    .chip[data-side="minus"].active .chip-meta { color: rgba(247,236,236,.7); }
+
+    .legend-pill {
+      backdrop-filter: blur(8px);
+      background: rgba(247, 246, 242, .7);
+      border: 1px solid rgba(15, 20, 17, .08);
+    }
+
+    .tag {
+      font-family: 'Inter', sans-serif; font-weight: 500;
+      letter-spacing: .25em; text-transform: uppercase;
+      font-size: 11px; color: var(--moss-700);
+    }
+
+    .state-card { background: linear-gradient(180deg, #ffffff 0%, #f3f7f3 100%); }
+
+    .ring-quote {
+      background:
+        radial-gradient(circle at 30% 20%, rgba(155, 192, 152, .4), transparent 50%),
+        radial-gradient(circle at 80% 80%, rgba(198, 220, 196, .5), transparent 55%),
+        var(--bone);
+    }
+
+    .marquee {
+      display: flex; gap: 4rem;
+      animation: marq 50s linear infinite;
+      width: max-content;
+    }
+    @keyframes marq { from { transform: translateX(0); } to { transform: translateX(-50%); } }
+
+    .rail { background: linear-gradient(90deg, var(--moss-700), var(--moss-300)); height: 2px; }
+
+    /* Encyclopedia */
+    .domain-tab {
+      transition: all .3s ease;
+      border: 1px solid rgba(15,20,17,.1);
+      background: white;
+    }
+    .domain-tab.active {
+      background: var(--moss-700);
+      color: white;
+      border-color: var(--moss-700);
+    }
+    .indicator-card {
+      transition: all .25s ease;
+      background: white;
+      border: 1px solid rgba(15,20,17,.08);
+    }
+    .indicator-card:hover {
+      border-color: var(--moss-300);
+      transform: translateY(-2px);
+      box-shadow: 0 12px 24px -16px rgba(47,86,45,.25);
+    }
+    .indicator-card .num {
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 10px; color: var(--moss-700); opacity: .5;
+    }
+
+    /* Toggle switch */
+    .switch { position: relative; width: 44px; height: 24px; flex-shrink: 0; }
+    .switch input { opacity: 0; width: 0; height: 0; }
+    .slider {
+      position: absolute; cursor: pointer; inset: 0;
+      background: rgba(15,20,17,.12);
+      border: 1px solid rgba(15,20,17,.08);
+      border-radius: 999px; transition: all .25s ease;
+    }
+    .slider::before {
+      content: ""; position: absolute; height: 18px; width: 18px;
+      left: 2px; top: 2px; background: white; border-radius: 999px;
+      transition: all .25s cubic-bezier(.2, .8, .2, 1);
+      box-shadow: 0 2px 6px rgba(0,0,0,.15);
+    }
+    .switch input:checked + .slider { background: var(--moss-600); border-color: var(--moss-700); }
+    .switch input:checked + .slider::before { transform: translateX(20px); }
+
+    details > summary { list-style: none; cursor: pointer; }
+    details > summary::-webkit-details-marker { display: none; }
+  </style>
+</head>
+
+<body class="grain antialiased">
+
+  <!-- Top progress bar -->
+  <div id="topbar" class="fixed top-0 left-0 right-0 z-40">
+    <div class="rail" id="progressRail" style="width:0%"></div>
+  </div>
+
+  <!-- Side nav -->
+  <nav class="hidden md:flex fixed right-6 top-1/2 -translate-y-1/2 z-30 flex-col gap-4">
+    <a href="#hero"         class="nav-dot block w-2.5 h-2.5 rounded-full bg-stone-400" data-target="hero"></a>
+    <a href="#problem"      class="nav-dot block w-2.5 h-2.5 rounded-full bg-stone-400" data-target="problem"></a>
+    <a href="#compare"      class="nav-dot block w-2.5 h-2.5 rounded-full bg-stone-400" data-target="compare"></a>
+    <a href="#encyclopedia" class="nav-dot block w-2.5 h-2.5 rounded-full bg-stone-400" data-target="encyclopedia"></a>
+    <a href="#scale"        class="nav-dot block w-2.5 h-2.5 rounded-full bg-stone-400" data-target="scale"></a>
+    <a href="#dashboard"    class="nav-dot block w-2.5 h-2.5 rounded-full bg-stone-400" data-target="dashboard"></a>
+    <a href="#chart"        class="nav-dot block w-2.5 h-2.5 rounded-full bg-stone-400" data-target="chart"></a>
+    <a href="#proof"        class="nav-dot block w-2.5 h-2.5 rounded-full bg-stone-400" data-target="proof"></a>
+    <a href="#finale"       class="nav-dot block w-2.5 h-2.5 rounded-full bg-stone-400" data-target="finale"></a>
+  </nav>
+
+  <!-- Top mini header -->
+  <header class="fixed top-0 left-0 right-0 z-30 px-6 py-4 flex items-center justify-between mix-blend-difference text-stone-100">
+    <div class="flex items-center gap-2">
+      <span class="inline-block w-2 h-2 rounded-full bg-emerald-400"></span>
+      <span class="text-[11px] tracking-[.25em] uppercase">GPI · Polska 2024 / 2025</span>
+    </div>
+    <div class="text-[11px] tracking-[.25em] uppercase opacity-80">Grondys / Olejniczak — 2026</div>
+  </header>
+
+  <!-- ================= HERO ================= -->
+  <section id="hero" class="section flex flex-col justify-center relative overflow-hidden">
+    <div class="absolute inset-0 -z-0">
+      <div class="absolute -top-40 -left-40 w-[640px] h-[640px] rounded-full bg-[var(--moss-100)] blur-3xl opacity-70"></div>
+      <div class="absolute bottom-0 right-0 w-[520px] h-[520px] rounded-full bg-[var(--moss-200)] blur-3xl opacity-60"></div>
+    </div>
+
+    <div class="max-w-6xl mx-auto w-full relative">
+      <div class="flex items-center gap-3 mb-12">
+        <span class="tag">00 · Wstęp</span>
+        <span class="h-px flex-1 bg-stone-300"></span>
+        <span class="text-[11px] uppercase tracking-[.25em] text-stone-500">PL · 2024–2025</span>
+      </div>
+
+      <h1 class="font-display font-light text-[clamp(2rem,5vw,5rem)] leading-[1.1] tracking-tight">
+        <div class="reveal-line"><span>PKB mierzy <em class="italic font-medium text-[var(--moss-700)]">wszystko</em></span></div>
+        <div class="reveal-line"><span>z wyjątkiem tego,</span></div>
+        <div class="reveal-line"><span>co czyni życie <em class="italic font-medium">wartościowym.</em></span></div>
+      </h1>
+
+      <div class="mt-12 grid md:grid-cols-3 gap-8 items-end">
+        <div class="md:col-span-2 max-w-xl text-stone-700 leading-relaxed">
+          <p class="text-lg">Robert F. Kennedy, 1968. Pół wieku później Polska wciąż mierzy sukces miarą, która nie odróżnia tworzenia od niszczenia.</p>
+        </div>
+        <div class="flex md:justify-end">
+          <a href="#problem" class="inline-flex items-center gap-3 group">
+            <span class="text-[11px] tracking-[.25em] uppercase text-[var(--moss-700)]">Wchodzimy w temat</span>
+            <span class="w-12 h-12 rounded-full border border-[var(--moss-700)] flex items-center justify-center group-hover:bg-[var(--moss-700)] group-hover:text-white transition">
+              <i data-lucide="arrow-down" class="w-4 h-4"></i>
+            </span>
+          </a>
+        </div>
+      </div>
+
+      <!-- Quick stat strip -->
+      <div class="mt-20 grid grid-cols-2 md:grid-cols-4 gap-3">
+        <div class="rounded-2xl bg-white border border-stone-200 p-5">
+          <div class="text-[10px] uppercase tracking-widest text-stone-500">PKB Polski 2024</div>
+          <div class="font-display text-3xl mt-1 text-[var(--moss-800)]">3 640<span class="text-base text-stone-500"> mld PLN</span></div>
+          <div class="text-xs text-[var(--moss-700)] mt-1">+3,0% r/r · GUS</div>
+        </div>
+        <div class="rounded-2xl bg-white border border-stone-200 p-5">
+          <div class="text-[10px] uppercase tracking-widest text-stone-500">Prognoza 2025</div>
+          <div class="font-display text-3xl mt-1 text-[var(--moss-800)]">+3,6<span class="text-base">%</span></div>
+          <div class="text-xs text-stone-500 mt-1">wzrost realny</div>
+        </div>
+        <div class="rounded-2xl bg-white border border-stone-200 p-5">
+          <div class="text-[10px] uppercase tracking-widest text-stone-500">Praca nieodpłatna</div>
+          <div class="font-display text-3xl mt-1 text-[var(--moss-800)]">2,6<span class="text-base text-stone-500"> bln PLN</span></div>
+          <div class="text-xs text-stone-500 mt-1">nieujęte w PKB · GUS</div>
+        </div>
+        <div class="rounded-2xl bg-white border border-stone-200 p-5">
+          <div class="text-[10px] uppercase tracking-widest text-stone-500">Koszty smogu</div>
+          <div class="font-display text-3xl mt-1 text-rose-700">~250<span class="text-base text-stone-500"> mld PLN</span></div>
+          <div class="text-xs text-rose-700/80 mt-1">11–13% PKB rocznie</div>
+        </div>
+      </div>
+
+      <div class="mt-16 flex items-center justify-between text-xs text-stone-500">
+        <div>Genuine Progress Indicator vs Produkt Krajowy Brutto</div>
+        <div class="hidden md:flex items-center gap-2">
+          <i data-lucide="leaf" class="w-3.5 h-3.5"></i>
+          <span>Eco-corporate · interactive deck</span>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ================= PROBLEM PKB ================= -->
+  <section id="problem" class="section bg-[var(--ink)] text-stone-100 relative overflow-hidden">
+    <div class="max-w-6xl mx-auto w-full">
+      <div class="flex items-center gap-3 mb-12">
+        <span class="tag !text-emerald-300">01 · Ciemna strona wzrostu</span>
+        <span class="h-px flex-1 bg-stone-700"></span>
+      </div>
+
+      <h2 class="font-display text-[clamp(2rem,5vw,4.5rem)] leading-[1] max-w-4xl">
+        Paradoks <em class="italic text-emerald-300">wydatków defensywnych</em>:<br />
+        wypadek, choroba, katastrofa — <span class="underline decoration-emerald-400/70 decoration-2 underline-offset-4">napędzają PKB.</span>
+      </h2>
+
+      <div class="mt-16 grid lg:grid-cols-12 gap-10 items-end">
+        <div class="lg:col-span-7">
+          <div class="text-[11px] uppercase tracking-[.25em] text-stone-400 mb-4">Eksperyment · zobacz, ile kosztuje „wzrost"</div>
+          <div class="flex flex-wrap gap-2">
+            <button class="event-btn px-4 py-3 rounded-full border border-stone-700 hover:bg-emerald-500/15 hover:border-emerald-400 transition flex items-center gap-2 text-sm" data-amount="52">
+              <i data-lucide="car-front" class="w-4 h-4"></i> Wypadki drogowe / rok
+              <span class="text-emerald-300 font-mono">+52 mld</span>
+            </button>
+            <button class="event-btn px-4 py-3 rounded-full border border-stone-700 hover:bg-emerald-500/15 hover:border-emerald-400 transition flex items-center gap-2 text-sm" data-amount="250">
+              <i data-lucide="factory" class="w-4 h-4"></i> Smog (11–13% PKB)
+              <span class="text-emerald-300 font-mono">+250 mld</span>
+            </button>
+            <button class="event-btn px-4 py-3 rounded-full border border-stone-700 hover:bg-emerald-500/15 hover:border-emerald-400 transition flex items-center gap-2 text-sm" data-amount="180">
+              <i data-lucide="hospital" class="w-4 h-4"></i> Choroby cywilizacyjne
+              <span class="text-emerald-300 font-mono">+180 mld</span>
+            </button>
+            <button class="event-btn px-4 py-3 rounded-full border border-stone-700 hover:bg-emerald-500/15 hover:border-emerald-400 transition flex items-center gap-2 text-sm" data-amount="34">
+              <i data-lucide="gavel" class="w-4 h-4"></i> Przestępczość · system
+              <span class="text-emerald-300 font-mono">+34 mld</span>
+            </button>
+            <button class="event-btn px-4 py-3 rounded-full border border-stone-700 hover:bg-emerald-500/15 hover:border-emerald-400 transition flex items-center gap-2 text-sm" data-amount="14">
+              <i data-lucide="cloud-rain" class="w-4 h-4"></i> Powódź 2024 · odbudowa
+              <span class="text-emerald-300 font-mono">+14 mld</span>
+            </button>
+            <button id="resetGdp" class="px-4 py-3 rounded-full border border-stone-600 text-stone-300 hover:bg-stone-800 transition flex items-center gap-2 text-sm">
+              <i data-lucide="rotate-ccw" class="w-4 h-4"></i> Reset
+            </button>
+          </div>
+
+          <p class="mt-10 text-stone-400 max-w-xl text-sm leading-relaxed">
+            Każda tragedia generuje wydatki: leczenie, naprawy, sądy, leki, paliwo na dojazd do szpitala. <strong class="text-stone-200">Dla PKB to po prostu kolejny impuls wzrostowy</strong> — im więcej tragedii, tym wyższy „sukces" w rocznym raporcie GUS.
+          </p>
+        </div>
+
+        <div class="lg:col-span-5">
+          <div class="text-[11px] uppercase tracking-[.25em] text-stone-400 mb-3">PKB Polski · licznik przebiegu</div>
+          <div class="rounded-2xl p-6 odometer-wheel flex items-end justify-end">
+            <div class="ticker font-display font-light text-[clamp(3rem,7vw,5.5rem)] text-emerald-300 leading-none" id="gdpCounter">3 640</div>
+            <div class="ml-3 mb-2 text-stone-400 text-sm">mld PLN</div>
+          </div>
+          <div class="mt-3 flex items-center justify-between text-xs text-stone-500">
+            <span>2024 · GUS · wstępny szacunek</span>
+            <span id="gdpDelta" class="text-emerald-400 font-mono">+0</span>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ================= COMPARE: ODOMETER vs LEDGER ================= -->
+  <section id="compare" class="section relative">
+    <div class="max-w-6xl mx-auto w-full">
+      <div class="flex items-center gap-3 mb-12">
+        <span class="tag">02 · Dwie filozofie</span>
+        <span class="h-px flex-1 bg-stone-300"></span>
+      </div>
+
+      <h2 class="font-display text-[clamp(2rem,4.5vw,4rem)] leading-[1.05] max-w-5xl">
+        PKB to <em class="italic">licznik przebiegu.</em><br />
+        GPI to <em class="italic text-[var(--moss-700)]">bilans zysków i strat.</em>
+      </h2>
+
+      <div class="mt-16 grid lg:grid-cols-2 gap-6">
+        <!-- GDP card -->
+        <div class="rounded-3xl bg-[var(--ink)] text-stone-100 p-8 lg:p-10 relative overflow-hidden">
+          <div class="flex items-center justify-between mb-8">
+            <div class="flex items-center gap-3">
+              <i data-lucide="gauge" class="w-5 h-5 text-emerald-300"></i>
+              <span class="text-[11px] uppercase tracking-[.25em] text-stone-400">PKB</span>
+            </div>
+            <div class="text-[11px] uppercase tracking-[.25em] text-stone-500">Licznik przebiegu</div>
+          </div>
+
+          <div class="font-display text-3xl mb-2">Mierzy <em class="italic text-emerald-300">ruch</em>.</div>
+          <div class="text-stone-400 text-sm mb-10">Każda transakcja = +1, niezależnie od tego, czy buduje, czy niszczy.</div>
+
+          <div class="flex gap-1.5 mb-8">
+            <div class="odometer-wheel rounded-md w-10 h-14 flex items-center justify-center text-emerald-300 font-display text-2xl">3</div>
+            <div class="odometer-wheel rounded-md w-10 h-14 flex items-center justify-center text-emerald-300 font-display text-2xl">6</div>
+            <div class="odometer-wheel rounded-md w-10 h-14 flex items-center justify-center text-emerald-300 font-display text-2xl">4</div>
+            <div class="odometer-wheel rounded-md w-10 h-14 flex items-center justify-center text-emerald-300 font-display text-2xl">0</div>
+            <div class="odometer-wheel rounded-md w-10 h-14 flex items-center justify-center text-emerald-300 font-display text-2xl">+</div>
+          </div>
+
+          <ul class="space-y-3 text-sm text-stone-300">
+            <li class="flex items-center gap-3"><i data-lucide="plus" class="w-4 h-4 text-emerald-400"></i>Wydatki na zdrowie po wypadku <span class="text-stone-500 ml-auto font-mono text-xs">+52 mld</span></li>
+            <li class="flex items-center gap-3"><i data-lucide="plus" class="w-4 h-4 text-emerald-400"></i>Odbudowa po powodzi 2024 <span class="text-stone-500 ml-auto font-mono text-xs">+14 mld</span></li>
+            <li class="flex items-center gap-3"><i data-lucide="plus" class="w-4 h-4 text-emerald-400"></i>Sądy, więzienia, alarmy <span class="text-stone-500 ml-auto font-mono text-xs">+34 mld</span></li>
+            <li class="flex items-center gap-3 opacity-50"><i data-lucide="x" class="w-4 h-4"></i>Praca opiekuńcza w domu <span class="text-stone-500 ml-auto font-mono text-xs">2 600 mld</span></li>
+            <li class="flex items-center gap-3 opacity-50"><i data-lucide="x" class="w-4 h-4"></i>Wolontariat, czysta woda, las <span class="text-stone-500 ml-auto font-mono text-xs">27 mld</span></li>
+          </ul>
+        </div>
+
+        <!-- GPI card -->
+        <div class="rounded-3xl bg-[var(--moss-50)] p-8 lg:p-10 relative overflow-hidden border border-[var(--moss-200)]">
+          <div class="flex items-center justify-between mb-8">
+            <div class="flex items-center gap-3">
+              <i data-lucide="scale" class="w-5 h-5 text-[var(--moss-700)]"></i>
+              <span class="text-[11px] uppercase tracking-[.25em] text-[var(--moss-700)]">GPI</span>
+            </div>
+            <div class="text-[11px] uppercase tracking-[.25em] text-stone-500">Bilans</div>
+          </div>
+
+          <div class="font-display text-3xl mb-2">Mierzy <em class="italic text-[var(--moss-700)]">netto</em>.</div>
+          <div class="text-stone-600 text-sm mb-10">Konsumpcja prywatna ± 26 wskaźników, z których część <em>dodaje</em> wartość, a część ją <em>odejmuje</em>.</div>
+
+          <div class="rounded-2xl bg-white p-5 border border-stone-200">
+            <div class="flex justify-between items-center pb-2 mb-2 border-b border-stone-200 text-[11px] uppercase tracking-widest text-stone-500">
+              <span>Pozycja PL · 2024</span><span>Wpływ</span>
+            </div>
+            <div class="ledger-row flex justify-between py-2 text-sm"><span>Konsumpcja prywatna</span><span class="text-[var(--moss-700)] font-medium font-mono">~2 075 mld</span></div>
+            <div class="ledger-row flex justify-between py-2 text-sm"><span>Praca w domu i opieka</span><span class="text-[var(--moss-700)] font-medium font-mono">+2 600 mld</span></div>
+            <div class="ledger-row flex justify-between py-2 text-sm"><span>Wolontariat</span><span class="text-[var(--moss-700)] font-medium font-mono">+27 mld</span></div>
+            <div class="ledger-row flex justify-between py-2 text-sm"><span>Smog (11–13% PKB)</span><span class="text-rose-700 font-medium font-mono">−250 mld</span></div>
+            <div class="ledger-row flex justify-between py-2 text-sm"><span>Wypadki drogowe</span><span class="text-rose-700 font-medium font-mono">−52 mld</span></div>
+            <div class="flex justify-between py-2 text-sm"><span>Wyczerpanie zasobów</span><span class="text-rose-700 font-medium font-mono">~50–70 mld</span></div>
+          </div>
+
+          <div class="mt-8 grid grid-cols-3 gap-3 text-center">
+            <div class="rounded-xl bg-white border border-stone-200 p-4">
+              <div class="text-[10px] uppercase tracking-widest text-stone-500">Ekonomia</div>
+              <div class="font-display text-2xl mt-1 text-[var(--moss-800)]">7</div>
+            </div>
+            <div class="rounded-xl bg-white border border-stone-200 p-4">
+              <div class="text-[10px] uppercase tracking-widest text-stone-500">Społeczeństwo</div>
+              <div class="font-display text-2xl mt-1 text-[var(--moss-800)]">10</div>
+            </div>
+            <div class="rounded-xl bg-white border border-stone-200 p-4">
+              <div class="text-[10px] uppercase tracking-widest text-stone-500">Środowisko</div>
+              <div class="font-display text-2xl mt-1 text-[var(--moss-800)]">9</div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ================= ENCYCLOPEDIA: 26 INDICATORS ================= -->
+  <section id="encyclopedia" class="section bg-[var(--moss-50)] relative">
+    <div class="max-w-6xl mx-auto w-full">
+      <div class="flex items-center gap-3 mb-12">
+        <span class="tag">03 · Encyklopedia GPI</span>
+        <span class="h-px flex-1 bg-[var(--moss-200)]"></span>
+        <span class="text-[11px] uppercase tracking-[.25em] text-stone-500">26 wskaźników</span>
+      </div>
+
+      <h2 class="font-display text-[clamp(2rem,4.5vw,4rem)] leading-[1.05] max-w-4xl">
+        Z czego zbudowany jest <em class="italic text-[var(--moss-700)]">Genuine Progress Indicator?</em>
+      </h2>
+      <p class="mt-4 text-stone-600 max-w-2xl">26 wskaźników w trzech domenach. Kliknij zakładkę domeny, aby zobaczyć pełną listę. Każdy wskaźnik to konkretna pozycja w bilansie netto — z plusem lub minusem.</p>
+
+      <!-- Tabs -->
+      <div class="mt-12 flex flex-wrap gap-3">
+        <button class="domain-tab active px-5 py-3 rounded-full text-sm flex items-center gap-2" data-domain="econ">
+          <i data-lucide="trending-up" class="w-4 h-4"></i>
+          Ekonomia <span class="opacity-60 font-mono">07</span>
+        </button>
+        <button class="domain-tab px-5 py-3 rounded-full text-sm flex items-center gap-2" data-domain="social">
+          <i data-lucide="users" class="w-4 h-4"></i>
+          Społeczeństwo <span class="opacity-60 font-mono">10</span>
+        </button>
+        <button class="domain-tab px-5 py-3 rounded-full text-sm flex items-center gap-2" data-domain="env">
+          <i data-lucide="leaf" class="w-4 h-4"></i>
+          Środowisko <span class="opacity-60 font-mono">09</span>
+        </button>
+      </div>
+
+      <!-- Indicator grids -->
+      <div class="mt-8">
+        <!-- ECONOMY -->
+        <div class="domain-grid grid sm:grid-cols-2 lg:grid-cols-3 gap-3" data-domain-grid="econ">
+          <div class="indicator-card rounded-2xl p-5">
+            <div class="flex items-start justify-between"><span class="num">01 / 26</span><span class="text-[var(--moss-700)] text-xs font-mono">punkt startowy</span></div>
+            <div class="font-display text-lg mt-2">Konsumpcja osobista</div>
+            <div class="text-xs text-stone-600 mt-1">Punkt startowy GPI — łączne wydatki gospodarstw domowych na dobra i usługi.</div>
+            <div class="mt-3 text-[11px] text-[var(--moss-700)] font-mono">PL: ~2 075 mld PLN (57% PKB)</div>
+          </div>
+          <div class="indicator-card rounded-2xl p-5">
+            <div class="flex items-start justify-between"><span class="num">02 / 26</span><span class="text-rose-700 text-xs font-mono">− korekta</span></div>
+            <div class="font-display text-lg mt-2">Korekta o nierówności</div>
+            <div class="text-xs text-stone-600 mt-1">100 zł dla osoby biednej znaczy więcej niż 100 zł dla bogatej. GPI obniża wartość konsumpcji, gdy jest ona skupiona w rękach nielicznych — im wyższe nierówności, tym większe odcięcie.</div>
+            <div class="mt-3 text-[11px] text-[var(--moss-700)] font-mono">PL: Gini 0,300 · lepiej niż większość Europy Zach.</div>
+          </div>
+          <div class="indicator-card rounded-2xl p-5">
+            <div class="flex items-start justify-between"><span class="num">03 / 26</span><span class="text-rose-700 text-xs font-mono">− koszt</span></div>
+            <div class="font-display text-lg mt-2">Niedostateczne zatrudnienie</div>
+            <div class="text-xs text-stone-600 mt-1">Bezrobotni i pracujący poniżej kwalifikacji nie wytwarzają tego, co mogliby. GPI odejmuje tę utraconą wartość — to koszt społeczny, nie osobisty pech.</div>
+            <div class="mt-3 text-[11px] text-[var(--moss-700)] font-mono">PL: bezrob. ~2,6% · GUS</div>
+          </div>
+          <div class="indicator-card rounded-2xl p-5">
+            <div class="flex items-start justify-between"><span class="num">04 / 26</span><span class="text-[var(--moss-700)] text-xs font-mono">+ wartość</span></div>
+            <div class="font-display text-lg mt-2">Usługi dóbr trwałych</div>
+            <div class="text-xs text-stone-600 mt-1">Roczna wartość użytkowa AGD, samochodów, sprzętu — ile warte jest ich użytkowanie.</div>
+            <div class="mt-3 text-[11px] text-[var(--moss-700)] font-mono">PL: ~130–160 mld PLN</div>
+          </div>
+          <div class="indicator-card rounded-2xl p-5">
+            <div class="flex items-start justify-between"><span class="num">05 / 26</span><span class="text-rose-700 text-xs font-mono">− koszt</span></div>
+            <div class="font-display text-lg mt-2">Koszt dóbr trwałych</div>
+            <div class="text-xs text-stone-600 mt-1">Odejmowane od konsumpcji — sam zakup AGD czy auta to nie dobrobyt, lecz środek do niego.</div>
+            <div class="mt-3 text-[11px] text-[var(--moss-700)] font-mono">PL: kompensuje poz. 04</div>
+          </div>
+          <div class="indicator-card rounded-2xl p-5">
+            <div class="flex items-start justify-between"><span class="num">06 / 26</span><span class="text-[var(--moss-700)] text-xs font-mono">+/−</span></div>
+            <div class="font-display text-lg mt-2">Inwestycje w kapitał netto</div>
+            <div class="text-xs text-stone-600 mt-1">Każda maszyna i budynek starzeje się. Jeśli inwestujemy więcej niż zużywamy — kraj się bogaci. Jeśli mniej — żyjemy kosztem przyszłości. GPI nagradza to pierwsze, karze drugie.</div>
+            <div class="mt-3 text-[11px] text-[var(--moss-700)] font-mono">PL: stopa inw. ~17% PKB</div>
+          </div>
+          <div class="indicator-card rounded-2xl p-5">
+            <div class="flex items-start justify-between"><span class="num">07 / 26</span><span class="text-rose-700 text-xs font-mono">− obciążenie</span></div>
+            <div class="font-display text-lg mt-2">Bilans zadłużenia i kapitału zagranicznego</div>
+            <div class="text-xs text-stone-600 mt-1">Jeśli kraj pożycza więcej od zagranicy niż sam posiada za granicą, przyszłe pokolenia spłacają ten dług. GPI odejmuje tę kwotę — to pomniejszony dobrobyt jutrzejszy.</div>
+            <div class="mt-3 text-[11px] text-[var(--moss-700)] font-mono">PL: ujemna MPI ~−1 200 mld PLN</div>
+          </div>
+        </div>
+
+        <!-- SOCIAL -->
+        <div class="domain-grid hidden grid sm:grid-cols-2 lg:grid-cols-3 gap-3" data-domain-grid="social">
+          <div class="indicator-card rounded-2xl p-5">
+            <div class="flex items-start justify-between"><span class="num">08 / 26</span><span class="text-[var(--moss-700)] text-xs font-mono">+ wartość</span></div>
+            <div class="font-display text-lg mt-2">Praca w domu i opieka</div>
+            <div class="text-xs text-stone-600 mt-1">Niewidoczna w PKB, ale tworzy realny dobrobyt.</div>
+            <div class="mt-3 text-[11px] text-[var(--moss-700)] font-mono">PL: 2 600 mld PLN/rok</div>
+          </div>
+          <div class="indicator-card rounded-2xl p-5">
+            <div class="flex items-start justify-between"><span class="num">09 / 26</span><span class="text-[var(--moss-700)] text-xs font-mono">+ wartość</span></div>
+            <div class="font-display text-lg mt-2">Wolontariat</div>
+            <div class="text-xs text-stone-600 mt-1">Czas oddany społeczności bez pieniężnego ekwiwalentu.</div>
+            <div class="mt-3 text-[11px] text-[var(--moss-700)] font-mono">PL: ~27,2 mld PLN</div>
+          </div>
+          <div class="indicator-card rounded-2xl p-5">
+            <div class="flex items-start justify-between"><span class="num">10 / 26</span><span class="text-[var(--moss-700)] text-xs font-mono">+ wartość</span></div>
+            <div class="font-display text-lg mt-2">Wyższe wykształcenie</div>
+            <div class="text-xs text-stone-600 mt-1">Stopa zwrotu z lat nauki przekraczających podstawę.</div>
+            <div class="mt-3 text-[11px] text-[var(--moss-700)] font-mono">PL: ~30% z wyższ.</div>
+          </div>
+          <div class="indicator-card rounded-2xl p-5">
+            <div class="flex items-start justify-between"><span class="num">11 / 26</span><span class="text-[var(--moss-700)] text-xs font-mono">+ usługa</span></div>
+            <div class="font-display text-lg mt-2">Usługi infrastruktury</div>
+            <div class="text-xs text-stone-600 mt-1">Roczna wartość użytkowa dróg, kolei i parków — GPI liczy to co dostajemy, nie co wydano.</div>
+            <div class="mt-3 text-[11px] text-[var(--moss-700)] font-mono">PL: ~90–120 mld PLN</div>
+          </div>
+          <div class="indicator-card rounded-2xl p-5">
+            <div class="flex items-start justify-between"><span class="num">12 / 26</span><span class="text-rose-700 text-xs font-mono">− koszt</span></div>
+            <div class="font-display text-lg mt-2">Przestępczość</div>
+            <div class="text-xs text-stone-600 mt-1">Ofiary, system karny, utracone bezpieczeństwo.</div>
+            <div class="mt-3 text-[11px] text-[var(--moss-700)] font-mono">PL: ~34 mld PLN</div>
+          </div>
+          <div class="indicator-card rounded-2xl p-5">
+            <div class="flex items-start justify-between"><span class="num">13 / 26</span><span class="text-rose-700 text-xs font-mono">− koszt</span></div>
+            <div class="font-display text-lg mt-2">Koszt rozpadu rodzin</div>
+            <div class="text-xs text-stone-600 mt-1">Rozwód to dla PKB „wzrost" — adwokaci, dwa mieszkania, dwa zestawy mebli. GPI widzi utracone wsparcie, osłabioną opiekę nad dziećmi i koszty emocjonalne.</div>
+            <div class="mt-3 text-[11px] text-[var(--moss-700)] font-mono">PL: ~60 tys. rozw./rok · GUS</div>
+          </div>
+          <div class="indicator-card rounded-2xl p-5">
+            <div class="flex items-start justify-between"><span class="num">14 / 26</span><span class="text-rose-700 text-xs font-mono">− koszt</span></div>
+            <div class="font-display text-lg mt-2">Wypadki drogowe</div>
+            <div class="text-xs text-stone-600 mt-1">Życie, zdrowie, naprawy, ubezpieczenia.</div>
+            <div class="mt-3 text-[11px] text-[var(--moss-700)] font-mono">PL: ~52 mld PLN (1,7%)</div>
+          </div>
+          <div class="indicator-card rounded-2xl p-5">
+            <div class="flex items-start justify-between"><span class="num">15 / 26</span><span class="text-rose-700 text-xs font-mono">− koszt</span></div>
+            <div class="font-display text-lg mt-2">Czas dojazdów</div>
+            <div class="text-xs text-stone-600 mt-1">Godziny w korkach to nie czas wolny ani praca.</div>
+            <div class="mt-3 text-[11px] text-[var(--moss-700)] font-mono">PL: śr. 36 min/dz.</div>
+          </div>
+          <div class="indicator-card rounded-2xl p-5">
+            <div class="flex items-start justify-between"><span class="num">16 / 26</span><span class="text-rose-700 text-xs font-mono">− koszt</span></div>
+            <div class="font-display text-lg mt-2">Utrata czasu wolnego</div>
+            <div class="text-xs text-stone-600 mt-1">Dłuższy tydzień pracy podnosi PKB, ale zabiera czas rodzinie, zdrowiu i odpoczynkowi. GPI odejmuje wartość straconego czasu, gdy przekraczamy rozsądny wymiar godzin.</div>
+            <div class="mt-3 text-[11px] text-[var(--moss-700)] font-mono">PL: 39,8 h/tyg. · jeden z najwyższych w Europie</div>
+          </div>
+          <div class="indicator-card rounded-2xl p-5">
+            <div class="flex items-start justify-between"><span class="num">17 / 26</span><span class="text-rose-700 text-xs font-mono">− koszt</span></div>
+            <div class="font-display text-lg mt-2">Wydatki na ochronę przed smogiem</div>
+            <div class="text-xs text-stone-600 mt-1">Oczyszczacze, filtry, maski — pieniądze wydane na naprawianie szkód, a nie na dobrobyt.</div>
+            <div class="mt-3 text-[11px] text-[var(--moss-700)] font-mono">PL: ~5–10 mld PLN</div>
+          </div>
+        </div>
+
+        <!-- ENVIRONMENT -->
+        <div class="domain-grid hidden grid sm:grid-cols-2 lg:grid-cols-3 gap-3" data-domain-grid="env">
+          <div class="indicator-card rounded-2xl p-5">
+            <div class="flex items-start justify-between"><span class="num">18 / 26</span><span class="text-rose-700 text-xs font-mono">− koszt</span></div>
+            <div class="font-display text-lg mt-2">Zanieczyszczenie powietrza</div>
+            <div class="text-xs text-stone-600 mt-1">Choroby, przedwczesna śmiertelność, leki.</div>
+            <div class="mt-3 text-[11px] text-[var(--moss-700)] font-mono">PL: 11–13% PKB</div>
+          </div>
+          <div class="indicator-card rounded-2xl p-5">
+            <div class="flex items-start justify-between"><span class="num">19 / 26</span><span class="text-rose-700 text-xs font-mono">− koszt</span></div>
+            <div class="font-display text-lg mt-2">Zanieczyszczenie wód</div>
+            <div class="text-xs text-stone-600 mt-1">Eutrofizacja Bałtyku, oczyszczanie wody pitnej.</div>
+            <div class="mt-3 text-[11px] text-[var(--moss-700)] font-mono">PL: Odra 2022</div>
+          </div>
+          <div class="indicator-card rounded-2xl p-5">
+            <div class="flex items-start justify-between"><span class="num">20 / 26</span><span class="text-rose-700 text-xs font-mono">− koszt</span></div>
+            <div class="font-display text-lg mt-2">Hałas</div>
+            <div class="text-xs text-stone-600 mt-1">Skutki zdrowotne i obniżenie wartości nieruchomości przy ruchliwych drogach i lotniskach.</div>
+            <div class="mt-3 text-[11px] text-[var(--moss-700)] font-mono">PL: ~20–30 mld PLN · EEA</div>
+          </div>
+          <div class="indicator-card rounded-2xl p-5">
+            <div class="flex items-start justify-between"><span class="num">21 / 26</span><span class="text-rose-700 text-xs font-mono">− utrata</span></div>
+            <div class="font-display text-lg mt-2">Tereny podmokłe</div>
+            <div class="text-xs text-stone-600 mt-1">Magazyn wody, retencja, bioróżnorodność.</div>
+            <div class="mt-3 text-[11px] text-[var(--moss-700)] font-mono">PL: −85% od 1900</div>
+          </div>
+          <div class="indicator-card rounded-2xl p-5">
+            <div class="flex items-start justify-between"><span class="num">22 / 26</span><span class="text-rose-700 text-xs font-mono">− utrata</span></div>
+            <div class="font-display text-lg mt-2">Grunty rolne</div>
+            <div class="text-xs text-stone-600 mt-1">Erozja, betonowanie, suburbanizacja.</div>
+            <div class="mt-3 text-[11px] text-[var(--moss-700)] font-mono">PL: −0,5%/rok</div>
+          </div>
+          <div class="indicator-card rounded-2xl p-5">
+            <div class="flex items-start justify-between"><span class="num">23 / 26</span><span class="text-rose-700 text-xs font-mono">− utrata</span></div>
+            <div class="font-display text-lg mt-2">Lasy pierwotne</div>
+            <div class="text-xs text-stone-600 mt-1">Sekwestracja CO₂, gleba, woda, gatunki.</div>
+            <div class="mt-3 text-[11px] text-[var(--moss-700)] font-mono">PL: Białowieża</div>
+          </div>
+          <div class="indicator-card rounded-2xl p-5">
+            <div class="flex items-start justify-between"><span class="num">24 / 26</span><span class="text-rose-700 text-xs font-mono">− koszt</span></div>
+            <div class="font-display text-lg mt-2">Emisje CO₂</div>
+            <div class="text-xs text-stone-600 mt-1">Społeczny koszt węgla — szkody klimatyczne netto.</div>
+            <div class="mt-3 text-[11px] text-[var(--moss-700)] font-mono">PL: 290 Mt CO₂eq</div>
+          </div>
+          <div class="indicator-card rounded-2xl p-5">
+            <div class="flex items-start justify-between"><span class="num">25 / 26</span><span class="text-rose-700 text-xs font-mono">− koszt</span></div>
+            <div class="font-display text-lg mt-2">Zubożenie warstwy ozonowej</div>
+            <div class="text-xs text-stone-600 mt-1">Zwiększone promieniowanie UV — nowotwory skóry, uszkodzenia ekosystemów wodnych.</div>
+            <div class="mt-3 text-[11px] text-[var(--moss-700)] font-mono">PL: trend malejący · Protokół Montrealski</div>
+          </div>
+          <div class="indicator-card rounded-2xl p-5">
+            <div class="flex items-start justify-between"><span class="num">26 / 26</span><span class="text-rose-700 text-xs font-mono">− utrata</span></div>
+            <div class="font-display text-lg mt-2">Zasoby nieodnawialne</div>
+            <div class="text-xs text-stone-600 mt-1">Węgiel, miedź, ropa — wyczerpanie wyceniane kosztem zastąpienia lub przyszłych strat.</div>
+            <div class="mt-3 text-[11px] text-[var(--moss-700)] font-mono">PL: ~50–70 mld · Bank Światowy</div>
+          </div>
+        </div>
+      </div>
+
+      <div class="mt-10 rounded-2xl bg-white border border-stone-200 p-6 flex items-start gap-4">
+        <i data-lucide="info" class="w-5 h-5 text-[var(--moss-700)] flex-shrink-0 mt-0.5"></i>
+        <div class="text-sm text-stone-600">
+          <strong class="text-[var(--ink)]">Metodologia.</strong> Dokładny zestaw 26 wskaźników różni się między implementacjami (Cobb–Halstead 1995, Talberth–Cobb–Slattery 2007, Maryland 2010). Nazewnictwo i klasyfikacja powyżej oparta są na wersji Maryland — najczęściej cytowanej w literaturze i raportach państwowych. Dane PL pochodzą z GUS, NIK, NIZP-PZH, Europejskiej Agencji Środowiska (EEA) i Organizacji Współpracy Gospodarczej i Rozwoju (OECD) — 2023–2025.
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ================= INTERACTIVE WELFARE SCALE ================= -->
+  <section id="scale" class="section relative">
+    <div class="max-w-6xl mx-auto w-full">
+      <div class="flex items-center gap-3 mb-12">
+        <span class="tag">04 · Waga dobrobytu</span>
+        <span class="h-px flex-1 bg-stone-300"></span>
+      </div>
+
+      <h2 class="font-display text-[clamp(2rem,4.5vw,4rem)] leading-[1.05] max-w-4xl">
+        Co naprawdę <em class="italic text-[var(--moss-700)]">buduje</em>, a co <em class="italic text-rose-700">wydrąża</em><br />
+        polski dobrobyt?
+      </h2>
+      <p class="mt-4 text-stone-600 max-w-2xl">Klikaj kafelki — waga się przechyla, a wskaźnik GPI reaguje na żywo. Kwoty oparte na danych GUS, NIK i Europejskiej Agencji Środowiska dla Polski (2024).</p>
+
+      <div class="mt-12 grid lg:grid-cols-12 gap-10 items-start">
+
+        <!-- chips -->
+        <div class="lg:col-span-7 grid sm:grid-cols-2 gap-3">
+          <div class="chip cursor-pointer rounded-2xl bg-white border border-stone-200 p-4 flex items-center gap-3" data-side="plus" data-value="2600">
+            <div class="w-10 h-10 rounded-xl bg-[var(--moss-100)] flex items-center justify-center"><i data-lucide="home" class="w-5 h-5 text-[var(--moss-700)]"></i></div>
+            <div class="flex-1">
+              <div class="text-sm font-medium">Praca w domu i opieka</div>
+              <div class="text-xs chip-meta text-stone-500 font-mono">+2 600 mld PLN · GUS</div>
+            </div>
+          </div>
+          <div class="chip cursor-pointer rounded-2xl bg-white border border-stone-200 p-4 flex items-center gap-3" data-side="plus" data-value="27">
+            <div class="w-10 h-10 rounded-xl bg-[var(--moss-100)] flex items-center justify-center"><i data-lucide="hand-helping" class="w-5 h-5 text-[var(--moss-700)]"></i></div>
+            <div class="flex-1">
+              <div class="text-sm font-medium">Wolontariat</div>
+              <div class="text-xs chip-meta text-stone-500 font-mono">+27 mld · 0,29% PKB</div>
+            </div>
+          </div>
+          <div class="chip cursor-pointer rounded-2xl bg-white border border-stone-200 p-4 flex items-center gap-3" data-side="plus" data-value="140">
+            <div class="w-10 h-10 rounded-xl bg-[var(--moss-100)] flex items-center justify-center"><i data-lucide="graduation-cap" class="w-5 h-5 text-[var(--moss-700)]"></i></div>
+            <div class="flex-1">
+              <div class="text-sm font-medium">Wyższa edukacja</div>
+              <div class="text-xs chip-meta text-stone-500 font-mono">+140 mld · GUS estim.</div>
+            </div>
+          </div>
+          <div class="chip cursor-pointer rounded-2xl bg-white border border-stone-200 p-4 flex items-center gap-3" data-side="plus" data-value="60">
+            <div class="w-10 h-10 rounded-xl bg-[var(--moss-100)] flex items-center justify-center"><i data-lucide="trees" class="w-5 h-5 text-[var(--moss-700)]"></i></div>
+            <div class="flex-1">
+              <div class="text-sm font-medium">Lasy państwowe · usługi</div>
+              <div class="text-xs chip-meta text-stone-500 font-mono">+60 mld · LP / FAO</div>
+            </div>
+          </div>
+
+          <div class="chip cursor-pointer rounded-2xl bg-white border border-stone-200 p-4 flex items-center gap-3" data-side="minus" data-value="250">
+            <div class="w-10 h-10 rounded-xl bg-rose-50 flex items-center justify-center"><i data-lucide="factory" class="w-5 h-5 text-rose-700"></i></div>
+            <div class="flex-1">
+              <div class="text-sm font-medium">Smog (powietrze)</div>
+              <div class="text-xs chip-meta text-stone-500 font-mono">−250 mld · 11–13% PKB</div>
+            </div>
+          </div>
+          <div class="chip cursor-pointer rounded-2xl bg-white border border-stone-200 p-4 flex items-center gap-3" data-side="minus" data-value="52">
+            <div class="w-10 h-10 rounded-xl bg-rose-50 flex items-center justify-center"><i data-lucide="car-front" class="w-5 h-5 text-rose-700"></i></div>
+            <div class="flex-1">
+              <div class="text-sm font-medium">Wypadki drogowe</div>
+              <div class="text-xs chip-meta text-stone-500 font-mono">−52 mld · 1,7% PKB · KGP</div>
+            </div>
+          </div>
+          <div class="chip cursor-pointer rounded-2xl bg-white border border-stone-200 p-4 flex items-center gap-3" data-side="minus" data-value="34">
+            <div class="w-10 h-10 rounded-xl bg-rose-50 flex items-center justify-center"><i data-lucide="shield-alert" class="w-5 h-5 text-rose-700"></i></div>
+            <div class="flex-1">
+              <div class="text-sm font-medium">Przestępczość · system</div>
+              <div class="text-xs chip-meta text-stone-500 font-mono">−34 mld · MS / NIK</div>
+            </div>
+          </div>
+          <div class="chip cursor-pointer rounded-2xl bg-white border border-stone-200 p-4 flex items-center gap-3" data-side="minus" data-value="80">
+            <div class="w-10 h-10 rounded-xl bg-rose-50 flex items-center justify-center"><i data-lucide="trending-down" class="w-5 h-5 text-rose-700"></i></div>
+            <div class="flex-1">
+              <div class="text-sm font-medium">Nierówności dochodowe</div>
+              <div class="text-xs chip-meta text-stone-500">Bogaci i biedni nie czerpią z pieniędzy tyle samo satysfakcji — GPI obniża wartość konsumpcji o stopień nierówności (Gini 0,300)</div>
+            </div>
+          </div>
+        </div>
+
+        <!-- scale + counter -->
+        <div class="lg:col-span-5">
+          <div class="rounded-3xl bg-white border border-stone-200 p-6 sticky top-24">
+            <div class="flex items-center justify-between mb-4">
+              <div class="text-[11px] uppercase tracking-[.25em] text-stone-500">Indeks GPI · symulacja</div>
+              <button id="resetScale" class="text-[11px] uppercase tracking-[.2em] text-[var(--moss-700)] hover:underline flex items-center gap-1">
+                <i data-lucide="rotate-ccw" class="w-3 h-3"></i> Reset
+              </button>
+            </div>
+
+            <div class="flex items-baseline gap-2">
+              <span class="ticker font-display font-light text-7xl leading-none" id="gpiValue">3 640</span>
+              <span class="text-stone-500">mld PLN</span>
+            </div>
+            <div id="gpiTrend" class="text-sm mt-2 text-stone-500">w równowadze (start = PKB 2024)</div>
+
+            <svg viewBox="0 0 320 220" class="w-full mt-6">
+              <line x1="160" y1="40" x2="160" y2="180" stroke="#233f22" stroke-width="3" />
+              <circle cx="160" cy="40" r="4" fill="#233f22" />
+              <polygon points="140,200 180,200 160,180" fill="#233f22" />
+              <line x1="80" y1="200" x2="240" y2="200" stroke="#233f22" stroke-width="3" />
+
+              <g class="scale-beam" id="scaleBeam" style="transform-origin: 160px 40px;">
+                <line x1="40" y1="40" x2="280" y2="40" stroke="#233f22" stroke-width="3" />
+                <g class="pan" id="panPlus">
+                  <line x1="60" y1="40" x2="60" y2="80" stroke="#233f22" stroke-width="2" stroke-dasharray="3 3" />
+                  <ellipse cx="60" cy="92" rx="44" ry="8" fill="#3b6e37" />
+                  <path d="M16 92 Q60 130 104 92 Z" fill="#4f8a4a" />
+                  <text x="60" y="118" text-anchor="middle" font-family="Inter" font-size="10" font-weight="600" fill="#15281a">DODAJE</text>
+                </g>
+                <g class="pan" id="panMinus">
+                  <line x1="260" y1="40" x2="260" y2="80" stroke="#233f22" stroke-width="2" stroke-dasharray="3 3" />
+                  <ellipse cx="260" cy="92" rx="44" ry="8" fill="#7a2a2a" />
+                  <path d="M216 92 Q260 130 304 92 Z" fill="#a14242" />
+                  <text x="260" y="118" text-anchor="middle" font-family="Inter" font-size="10" font-weight="600" fill="#3a0f0f">ODEJMUJE</text>
+                </g>
+              </g>
+            </svg>
+
+            <div class="mt-2 grid grid-cols-2 text-center text-xs">
+              <div>
+                <div class="text-[10px] uppercase tracking-widest text-stone-500">Suma „+"</div>
+                <div class="font-display text-2xl text-[var(--moss-700)] font-mono" id="sumPlus">0</div>
+              </div>
+              <div>
+                <div class="text-[10px] uppercase tracking-widest text-stone-500">Suma „−"</div>
+                <div class="font-display text-2xl text-rose-700 font-mono" id="sumMinus">0</div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+      </div>
+    </div>
+  </section>
+
+  <!-- ================= DASHBOARD ================= -->
+  <section id="dashboard" class="section bg-[var(--moss-50)] relative">
+    <div class="max-w-6xl mx-auto w-full">
+      <div class="flex items-center gap-3 mb-12">
+        <span class="tag">05 · Dynamiczny Dashboard</span>
+        <span class="h-px flex-1 bg-[var(--moss-200)]"></span>
+        <span class="text-[11px] uppercase tracking-[.25em] text-stone-500">Polska · 2020–2025</span>
+      </div>
+
+      <h2 class="font-display text-[clamp(2rem,4.5vw,4rem)] leading-[1.05] max-w-4xl">
+        Polska rośnie szybciej niż większość krajów Europy Zachodniej.<br />
+        <em class="italic text-[var(--moss-700)]">Ale co kryje się pod krzywą wzrostu?</em>
+      </h2>
+
+      <div class="mt-12 grid lg:grid-cols-12 gap-6 items-start">
+        <!-- LEFT: chart -->
+        <div class="lg:col-span-8 rounded-3xl bg-white border border-stone-200 p-6 lg:p-8">
+          <div class="flex items-center justify-between flex-wrap gap-3 mb-4">
+            <div class="flex items-center gap-5 text-xs flex-wrap">
+              <div class="flex items-center gap-2"><span class="w-3 h-0.5 bg-[var(--ink)]"></span> PKB nominalne (mld PLN)</div>
+              <div class="flex items-center gap-2"><span class="w-3 h-0.5 bg-[var(--moss-600)]"></span> Bilans rzeczywisty (skorygowany)</div>
+            </div>
+            <div class="legend-pill px-3 py-1.5 rounded-full text-[11px] uppercase tracking-[.2em] text-[var(--moss-800)]">
+              Polska · GUS
+            </div>
+          </div>
+          <div class="relative w-full" style="height: 340px;">
+            <canvas id="dashboardChart"></canvas>
+          </div>
+
+          <div class="mt-6 grid grid-cols-2 sm:grid-cols-4 gap-3">
+            <div class="rounded-xl bg-[var(--moss-50)] p-4">
+              <div class="text-[10px] uppercase tracking-widest text-stone-500">PKB 2024</div>
+              <div class="font-display text-2xl mt-1 text-[var(--moss-800)] font-mono">3 640</div>
+              <div class="text-[10px] text-stone-500">mld PLN</div>
+            </div>
+            <div class="rounded-xl bg-[var(--moss-50)] p-4">
+              <div class="text-[10px] uppercase tracking-widest text-stone-500">Wzrost 2024</div>
+              <div class="font-display text-2xl mt-1 text-[var(--moss-700)] font-mono">+3,0%</div>
+              <div class="text-[10px] text-stone-500">r/r realnie</div>
+            </div>
+            <div class="rounded-xl bg-[var(--moss-50)] p-4">
+              <div class="text-[10px] uppercase tracking-widest text-stone-500">Prognoza 2025</div>
+              <div class="font-display text-2xl mt-1 text-[var(--moss-700)] font-mono">+3,6%</div>
+              <div class="text-[10px] text-stone-500">MF / KE</div>
+            </div>
+            <div class="rounded-xl bg-[var(--moss-50)] p-4">
+              <div class="text-[10px] uppercase tracking-widest text-stone-500">Bilans netto</div>
+              <div class="font-display text-2xl mt-1 text-[var(--moss-700)] font-mono" id="dashNetPct">+0,0%</div>
+              <div class="text-[10px] text-stone-500">vs PKB</div>
+            </div>
+          </div>
+        </div>
+
+        <!-- RIGHT: corrections -->
+        <div class="lg:col-span-4 rounded-3xl bg-white border border-stone-200 p-6 lg:p-7">
+          <div class="text-[11px] uppercase tracking-[.25em] text-stone-500 mb-4">Aktywuj korekty</div>
+          <div class="font-display text-2xl mb-2">Bilans rzeczywisty</div>
+          <p class="text-xs text-stone-600 mb-6">Przełącz suwak, aby zobaczyć, jak realny dobrobyt rozjeżdża się z oficjalnym PKB.</p>
+
+          <div class="space-y-4">
+            <label class="flex items-start gap-3 cursor-pointer dash-toggle" data-key="home" data-pct="40">
+              <span class="switch"><input type="checkbox" /><span class="slider"></span></span>
+              <div class="flex-1">
+                <div class="text-sm font-medium flex items-center justify-between">
+                  Praca domowa i opieka
+                  <span class="text-[var(--moss-700)] font-mono text-xs">+40%</span>
+                </div>
+                <div class="text-[11px] text-stone-500">2,6 bln PLN · GUS</div>
+              </div>
+            </label>
+
+            <label class="flex items-start gap-3 cursor-pointer dash-toggle" data-key="smog" data-pct="-11">
+              <span class="switch"><input type="checkbox" /><span class="slider"></span></span>
+              <div class="flex-1">
+                <div class="text-sm font-medium flex items-center justify-between">
+                  Koszty smogu
+                  <span class="text-rose-700 font-mono text-xs">−11%</span>
+                </div>
+                <div class="text-[11px] text-stone-500">~250 mld PLN · WHO / EEA</div>
+              </div>
+            </label>
+
+            <label class="flex items-start gap-3 cursor-pointer dash-toggle" data-key="acc" data-pct="-1.7">
+              <span class="switch"><input type="checkbox" /><span class="slider"></span></span>
+              <div class="flex-1">
+                <div class="text-sm font-medium flex items-center justify-between">
+                  Wypadki drogowe
+                  <span class="text-rose-700 font-mono text-xs">−1,7%</span>
+                </div>
+                <div class="text-[11px] text-stone-500">52 mld PLN · KGP</div>
+              </div>
+            </label>
+
+            <label class="flex items-start gap-3 cursor-pointer dash-toggle" data-key="vol" data-pct="0.29">
+              <span class="switch"><input type="checkbox" /><span class="slider"></span></span>
+              <div class="flex-1">
+                <div class="text-sm font-medium flex items-center justify-between">
+                  Wolontariat
+                  <span class="text-[var(--moss-700)] font-mono text-xs">+0,3%</span>
+                </div>
+                <div class="text-[11px] text-stone-500">27,2 mld PLN · GUS</div>
+              </div>
+            </label>
+
+            <label class="flex items-start gap-3 cursor-pointer dash-toggle" data-key="gini" data-pct="-2.2">
+              <span class="switch"><input type="checkbox" /><span class="slider"></span></span>
+              <div class="flex-1">
+                <div class="text-sm font-medium flex items-center justify-between">
+                  Korekta o Gini (0,300)
+                  <span class="text-rose-700 font-mono text-xs">−2,2%</span>
+                </div>
+                <div class="text-[11px] text-stone-500">PL lepiej niż większość krajów Europy</div>
+              </div>
+            </label>
+          </div>
+
+          <div class="mt-7 pt-6 border-t border-stone-200">
+            <div class="text-[10px] uppercase tracking-widest text-stone-500">Bilans 2024 wg włączonych korekt</div>
+            <div class="flex items-baseline gap-2 mt-1">
+              <span class="font-display text-4xl font-light ticker font-mono" id="dashAdjusted">3 640</span>
+              <span class="text-stone-500 text-sm">mld PLN</span>
+            </div>
+            <div class="text-xs mt-1 text-stone-600" id="dashDelta">Δ vs PKB: +0 mld PLN (0,0%)</div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ================= GLOBAL THRESHOLD ================= -->
+  <section id="chart" class="section relative">
+    <div class="max-w-6xl mx-auto w-full">
+      <div class="flex items-center gap-3 mb-12">
+        <span class="tag">06 · Hipoteza Progu · ujęcie globalne</span>
+        <span class="h-px flex-1 bg-stone-300"></span>
+      </div>
+
+      <div class="grid lg:grid-cols-12 gap-10 items-end mb-10">
+        <h2 class="lg:col-span-8 font-display text-[clamp(2rem,4.5vw,4rem)] leading-[1.05]">
+          Globalnie GPI per capita <em class="italic text-[var(--moss-700)]">stoi w miejscu od 1978 roku</em>.<br />
+          PKB rośnie dalej.
+        </h2>
+        <div class="lg:col-span-4 text-stone-600">
+          <strong>Threshold Hypothesis</strong> (Max-Neef, 1995): istnieje punkt, po którym dalszy wzrost PKB przestaje przekładać się na realny wzrost dobrobytu. Badania Kubiszewskiego i in. (2013) potwierdziły to dla 17 krajów reprezentujących 53% globalnej populacji.
+        </div>
+      </div>
+
+      <div class="rounded-3xl bg-white border border-stone-200 p-6 lg:p-8">
+        <div class="flex items-center justify-between mb-2 flex-wrap gap-4">
+          <div class="flex items-center gap-5 text-xs">
+            <div class="flex items-center gap-2"><span class="w-3 h-0.5 bg-[var(--ink)]"></span> PKB per capita (świat, indeks 1950=100)</div>
+            <div class="flex items-center gap-2"><span class="w-3 h-0.5 bg-[var(--moss-600)]"></span> GPI per capita</div>
+          </div>
+          <div class="legend-pill px-3 py-1.5 rounded-full text-[11px] uppercase tracking-[.2em] text-[var(--moss-800)]">
+            Moment rozejścia się ścieżek: 1978
+          </div>
+        </div>
+        <div class="relative w-full" style="height: 360px;">
+          <canvas id="thresholdChart"></canvas>
+        </div>
+
+        <div class="mt-6 grid sm:grid-cols-3 gap-4">
+          <div class="rounded-2xl bg-[var(--moss-50)] p-5">
+            <div class="text-[10px] uppercase tracking-widest text-[var(--moss-700)]">1950 → 1978</div>
+            <div class="font-display text-2xl mt-1">PKB ≈ GPI</div>
+            <div class="text-xs text-stone-600 mt-1">Wzrost gospodarczy faktycznie podnosił dobrostan globalnie.</div>
+          </div>
+          <div class="rounded-2xl bg-[var(--moss-50)] p-5">
+            <div class="text-[10px] uppercase tracking-widest text-[var(--moss-700)]">1978 → dziś</div>
+            <div class="font-display text-2xl mt-1">PKB ↑ &nbsp; GPI →</div>
+            <div class="text-xs text-stone-600 mt-1">Krzywe się rozchodzą — koszty społeczne i ekologiczne pożerają zysk.</div>
+          </div>
+          <div class="rounded-2xl bg-[var(--moss-50)] p-5">
+            <div class="text-[10px] uppercase tracking-widest text-[var(--moss-700)]">Wniosek</div>
+            <div class="font-display text-2xl mt-1">Wzrost ≠ Postęp</div>
+            <div class="text-xs text-stone-600 mt-1">Bez nowej miary nie zauważymy, że stoimy w miejscu.</div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ================= PROOF: STATES ================= -->
+  <section id="proof" class="section bg-[var(--moss-50)] relative">
+    <div class="max-w-6xl mx-auto w-full">
+      <div class="flex items-center gap-3 mb-12">
+        <span class="tag">07 · Dowód w praktyce</span>
+        <span class="h-px flex-1 bg-[var(--moss-200)]"></span>
+      </div>
+
+      <h2 class="font-display text-[clamp(2rem,4.5vw,4rem)] leading-[1.05] max-w-4xl">
+        Dwa stany USA. Dwie decyzje.<br />
+        <em class="italic text-[var(--moss-700)]">Pionierzy legislacji.</em>
+      </h2>
+
+      <div class="mt-16 grid md:grid-cols-2 gap-6">
+        <div class="state-card rounded-3xl border border-[var(--moss-200)] p-8 lg:p-10 relative overflow-hidden">
+          <div class="flex items-start justify-between">
+            <div>
+              <div class="text-[11px] uppercase tracking-[.25em] text-[var(--moss-700)] mb-2">USA · Atlantyk</div>
+              <div class="font-display text-5xl">Maryland</div>
+              <div class="text-stone-600 mt-2">Pierwszy stan, który oficjalnie przyjął GPI jako miarę polityki publicznej (2010).</div>
+            </div>
+            <div class="w-16 h-16 rounded-full bg-[var(--moss-700)] text-white flex items-center justify-center font-display text-xl">2010</div>
+          </div>
+          <div class="mt-10 grid grid-cols-3 gap-3 text-center">
+            <div class="bg-white rounded-2xl p-4 border border-stone-200">
+              <div class="text-[10px] uppercase tracking-widest text-stone-500">Wskaźniki</div>
+              <div class="font-display text-3xl text-[var(--moss-800)] mt-1">26</div>
+            </div>
+            <div class="bg-white rounded-2xl p-4 border border-stone-200">
+              <div class="text-[10px] uppercase tracking-widest text-stone-500">Lat raportów</div>
+              <div class="font-display text-3xl text-[var(--moss-800)] mt-1">15+</div>
+            </div>
+            <div class="bg-white rounded-2xl p-4 border border-stone-200">
+              <div class="text-[10px] uppercase tracking-widest text-stone-500">Domeny</div>
+              <div class="font-display text-3xl text-[var(--moss-800)] mt-1">3</div>
+            </div>
+          </div>
+          <div class="mt-6 text-sm text-stone-600 flex items-center gap-2">
+            <i data-lucide="check-circle-2" class="w-4 h-4 text-[var(--moss-700)]"></i>
+            Decyzje budżetowe ważone wpływem na środowisko i nierówności.
+          </div>
+        </div>
+
+        <div class="state-card rounded-3xl border border-[var(--moss-200)] p-8 lg:p-10 relative overflow-hidden">
+          <div class="flex items-start justify-between">
+            <div>
+              <div class="text-[11px] uppercase tracking-[.25em] text-[var(--moss-700)] mb-2">USA · New England</div>
+              <div class="font-display text-5xl">Vermont</div>
+              <div class="text-stone-600 mt-2">Drugi stan — ustawa zobowiązująca do raportowania GPI obok PKB (2012).</div>
+            </div>
+            <div class="w-16 h-16 rounded-full bg-[var(--moss-700)] text-white flex items-center justify-center font-display text-xl">2012</div>
+          </div>
+          <div class="mt-10 grid grid-cols-3 gap-3 text-center">
+            <div class="bg-white rounded-2xl p-4 border border-stone-200">
+              <div class="text-[10px] uppercase tracking-widest text-stone-500">Pozycja</div>
+              <div class="font-display text-3xl text-[var(--moss-800)] mt-1">2.</div>
+            </div>
+            <div class="bg-white rounded-2xl p-4 border border-stone-200">
+              <div class="text-[10px] uppercase tracking-widest text-stone-500">Status</div>
+              <div class="font-display text-xl text-[var(--moss-800)] mt-2">Ustawa</div>
+            </div>
+            <div class="bg-white rounded-2xl p-4 border border-stone-200">
+              <div class="text-[10px] uppercase tracking-widest text-stone-500">Zakres</div>
+              <div class="font-display text-xl text-[var(--moss-800)] mt-2">Stanowy</div>
+            </div>
+          </div>
+          <div class="mt-6 text-sm text-stone-600 flex items-center gap-2">
+            <i data-lucide="check-circle-2" class="w-4 h-4 text-[var(--moss-700)]"></i>
+            Stworzył ramy dla regionalnych analiz dobrostanu.
+          </div>
+        </div>
+      </div>
+
+      <div class="mt-14 overflow-hidden border-y border-[var(--moss-200)] py-4">
+        <div class="marquee text-stone-500 text-sm uppercase tracking-[.25em]">
+          <span>Maryland 2010</span><span>·</span><span>Vermont 2012</span><span>·</span><span>Hawaje · pilotaż</span><span>·</span><span>Oregon · raporty</span><span>·</span><span>Bhutan · GNH</span><span>·</span><span>Nowa Zelandia · Wellbeing Budget 2019</span><span>·</span><span>Walia · Future Generations Act 2015</span><span>·</span><span>UE · Beyond GDP 2020</span><span>·</span>
+          <span>Maryland 2010</span><span>·</span><span>Vermont 2012</span><span>·</span><span>Hawaje · pilotaż</span><span>·</span><span>Oregon · raporty</span><span>·</span><span>Bhutan · GNH</span><span>·</span><span>Nowa Zelandia · Wellbeing Budget 2019</span><span>·</span><span>Walia · Future Generations Act 2015</span><span>·</span><span>UE · Beyond GDP 2020</span><span>·</span>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ================= FINALE ================= -->
+  <section id="finale" class="section ring-quote relative flex items-center">
+    <div class="max-w-6xl mx-auto w-full">
+      <div class="flex items-center gap-3 mb-12">
+        <span class="tag">08 · Finał</span>
+        <span class="h-px flex-1 bg-[var(--moss-200)]"></span>
+      </div>
+
+      <h2 class="font-display text-[clamp(2.5rem,7vw,7rem)] leading-[0.95] tracking-tight max-w-5xl">
+        Mierzymy <em class="italic text-[var(--moss-700)]">to</em>,<br />
+        co <em class="italic">cenimy.</em>
+      </h2>
+      <p class="mt-8 max-w-2xl text-lg text-stone-700">
+        Wskaźnik to nie statystyka — to <strong class="text-[var(--moss-800)]">obietnica</strong>. Zmień miarę, a zmienisz cele. Zmień cele, a zmienisz politykę.
+      </p>
+
+      <div class="mt-16 grid md:grid-cols-3 gap-4">
+        <div class="rounded-2xl bg-white/70 backdrop-blur border border-stone-200 p-6">
+          <div class="text-[10px] uppercase tracking-widest text-stone-500">Krok 1</div>
+          <div class="font-display text-2xl mt-1 text-[var(--moss-800)]">Uznaj koszty</div>
+          <div class="text-sm text-stone-600 mt-2">Tragedia, smog i nierówność to nie przychód — to dług ukryty w PKB.</div>
+        </div>
+        <div class="rounded-2xl bg-white/70 backdrop-blur border border-stone-200 p-6">
+          <div class="text-[10px] uppercase tracking-widest text-stone-500">Krok 2</div>
+          <div class="font-display text-2xl mt-1 text-[var(--moss-800)]">Doceń niewidzialne</div>
+          <div class="text-sm text-stone-600 mt-2">2,6 bln PLN pracy nieodpłatnej tworzy realny polski dobrobyt.</div>
+        </div>
+        <div class="rounded-2xl bg-white/70 backdrop-blur border border-stone-200 p-6">
+          <div class="text-[10px] uppercase tracking-widest text-stone-500">Krok 3</div>
+          <div class="font-display text-2xl mt-1 text-[var(--moss-800)]">Zmień miarę</div>
+          <div class="text-sm text-stone-600 mt-2">GPI obok PKB — żeby zysk netto był naprawdę netto.</div>
+        </div>
+      </div>
+
+      <footer class="mt-24 pt-8 border-t border-stone-300 flex flex-col md:flex-row md:items-end md:justify-between gap-4">
+        <div>
+          <div class="text-[11px] uppercase tracking-[.25em] text-stone-500">Autorzy</div>
+          <div class="font-display text-2xl mt-1">Arkadiusz Grondys &nbsp;·&nbsp; Krzysztof Olejniczak</div>
+        </div>
+        <div class="flex items-center gap-3 text-stone-500 text-xs">
+          <i data-lucide="leaf" class="w-4 h-4"></i>
+          <span>GPI vs PKB · Polska 2024–2025 · Interactive Deck</span>
+        </div>
+      </footer>
+    </div>
+  </section>
+
+  <script>
+    lucide.createIcons();
+
+    // -------- progress bar + active dot --------
+    const sections = document.querySelectorAll('section.section');
+    const dots = document.querySelectorAll('.nav-dot');
+    const rail = document.getElementById('progressRail');
+    function onScroll() {
+      const h = document.documentElement;
+      const pct = (h.scrollTop) / (h.scrollHeight - h.clientHeight) * 100;
+      rail.style.width = pct + '%';
+      let active = sections[0].id;
+      sections.forEach(s => {
+        const r = s.getBoundingClientRect();
+        if (r.top <= window.innerHeight * 0.4) active = s.id;
+      });
+      dots.forEach(d => d.classList.toggle('active', d.dataset.target === active));
+    }
+    window.addEventListener('scroll', onScroll, { passive: true });
+    onScroll();
+
+    // -------- GDP odometer --------
+    const baseGdp = 3640;
+    let gdp = baseGdp;
+    const gdpEl = document.getElementById('gdpCounter');
+    const gdpDelta = document.getElementById('gdpDelta');
+    function renderGdp(delta) {
+      gdpEl.textContent = gdp.toLocaleString('pl-PL');
+      gdpDelta.textContent = (delta >= 0 ? '+' : '') + delta + ' mld';
+      gdpDelta.classList.toggle('text-emerald-400', delta !== 0);
+      gdpDelta.classList.toggle('text-stone-400', delta === 0);
+    }
+    document.querySelectorAll('.event-btn[data-amount]').forEach(btn => {
+      btn.addEventListener('click', () => {
+        const amt = parseInt(btn.dataset.amount, 10);
+        gdp += amt;
+        gdpEl.style.transition = 'transform .25s ease';
+        gdpEl.style.transform = 'translateY(-4px)';
+        setTimeout(() => { gdpEl.style.transform = ''; }, 250);
+        renderGdp(amt);
+      });
+    });
+    document.getElementById('resetGdp').addEventListener('click', () => {
+      gdp = baseGdp; renderGdp(0);
+    });
+    renderGdp(0);
+
+    // -------- Encyclopedia tabs --------
+    document.querySelectorAll('.domain-tab').forEach(tab => {
+      tab.addEventListener('click', () => {
+        document.querySelectorAll('.domain-tab').forEach(t => t.classList.remove('active'));
+        tab.classList.add('active');
+        const key = tab.dataset.domain;
+        document.querySelectorAll('.domain-grid').forEach(g => {
+          g.classList.toggle('hidden', g.dataset.domainGrid !== key);
+        });
+      });
+    });
+
+    // -------- Welfare scale --------
+    const baseGpi = 3640;
+    const gpiValueEl = document.getElementById('gpiValue');
+    const gpiTrendEl = document.getElementById('gpiTrend');
+    const beam = document.getElementById('scaleBeam');
+    const panPlus = document.getElementById('panPlus');
+    const panMinus = document.getElementById('panMinus');
+    const sumPlusEl = document.getElementById('sumPlus');
+    const sumMinusEl = document.getElementById('sumMinus');
+
+    function recomputeScale() {
+      let plus = 0, minus = 0;
+      document.querySelectorAll('.chip.active').forEach(c => {
+        const val = parseInt(c.dataset.value, 10);
+        if (c.dataset.side === 'plus') plus += val; else minus += val;
+      });
+      const gpi = baseGpi + plus - minus;
+      gpiValueEl.textContent = gpi.toLocaleString('pl-PL');
+      sumPlusEl.textContent = '+' + plus.toLocaleString('pl-PL');
+      sumMinusEl.textContent = '−' + minus.toLocaleString('pl-PL');
+
+      const diff = plus - minus;
+      const angle = Math.max(-14, Math.min(14, -diff / 250));
+      beam.style.transform = `rotate(${angle}deg)`;
+      panPlus.style.transform = `translateY(${plus * 0.005}px)`;
+      panMinus.style.transform = `translateY(${minus * 0.02}px)`;
+
+      if (diff > 100) {
+        gpiTrendEl.textContent = 'rośnie — dobrobyt netto przewyższa PKB';
+        gpiTrendEl.className = 'text-sm mt-2 text-[var(--moss-700)]';
+      } else if (diff < -100) {
+        gpiTrendEl.textContent = 'spada — koszty przeważają';
+        gpiTrendEl.className = 'text-sm mt-2 text-rose-700';
+      } else {
+        gpiTrendEl.textContent = 'w równowadze (start = PKB 2024)';
+        gpiTrendEl.className = 'text-sm mt-2 text-stone-500';
+      }
+    }
+    document.querySelectorAll('.chip').forEach(chip => {
+      chip.addEventListener('click', () => {
+        chip.classList.toggle('active');
+        recomputeScale();
+      });
+    });
+    document.getElementById('resetScale').addEventListener('click', () => {
+      document.querySelectorAll('.chip.active').forEach(c => c.classList.remove('active'));
+      recomputeScale();
+    });
+    recomputeScale();
+
+    // -------- Dashboard chart --------
+    const dashYears = [2020, 2021, 2022, 2023, 2024, 2025];
+    const dashGdp   = [2624, 2877, 3257, 3413, 3640, 3771];
+
+    const dashCtx = document.getElementById('dashboardChart').getContext('2d');
+    const grad = dashCtx.createLinearGradient(0, 0, 0, 320);
+    grad.addColorStop(0, 'rgba(59,110,55,.22)');
+    grad.addColorStop(1, 'rgba(59,110,55,0)');
+
+    const dashChart = new Chart(dashCtx, {
+      type: 'line',
+      data: {
+        labels: dashYears,
+        datasets: [
+          {
+            label: 'PKB nominalne',
+            data: dashGdp,
+            borderColor: '#0f1411',
+            borderWidth: 2,
+            tension: .35,
+            pointRadius: 0,
+            pointHoverRadius: 5,
+          },
+          {
+            label: 'Bilans rzeczywisty',
+            data: dashGdp.slice(),
+            borderColor: '#3b6e37',
+            backgroundColor: grad,
+            fill: true,
+            borderWidth: 2.5,
+            tension: .35,
+            pointRadius: 0,
+            pointHoverRadius: 5,
+          }
+        ]
+      },
+      options: {
+        responsive: true,
+        maintainAspectRatio: false,
+        animation: { duration: 1100, easing: 'easeOutCubic' },
+        interaction: { mode: 'index', intersect: false },
+        plugins: {
+          legend: { display: false },
+          tooltip: {
+            backgroundColor: '#0f1411',
+            titleColor: '#fff',
+            bodyColor: '#e3eee2',
+            borderColor: '#2f562d',
+            borderWidth: 1,
+            padding: 10,
+            displayColors: true,
+            callbacks: {
+              title: items => 'Rok ' + items[0].label,
+              label: ctx => ` ${ctx.dataset.label}: ${Math.round(ctx.parsed.y).toLocaleString('pl-PL')} mld PLN`
+            }
+          },
+        },
+        scales: {
+          x: { grid: { color: 'rgba(15,20,17,.06)' }, ticks: { color: '#6b7065' } },
+          y: { grid: { color: 'rgba(15,20,17,.06)' }, ticks: { color: '#6b7065', callback: v => v.toLocaleString('pl-PL') } }
+        }
+      }
+    });
+
+    const corrections = { home: false, smog: false, acc: false, vol: false, gini: false };
+    const correctionPct = { home: 40, smog: -11, acc: -1.7, vol: 0.29, gini: -2.2 };
+
+    function applyCorrections() {
+      let factor = 1;
+      Object.keys(corrections).forEach(k => { if (corrections[k]) factor += correctionPct[k] / 100; });
+      const adjusted = dashGdp.map(v => v * factor);
+      dashChart.data.datasets[1].data = adjusted;
+      dashChart.update();
+
+      const adj2024 = adjusted[4];
+      const delta = adj2024 - dashGdp[4];
+      const pct = ((factor - 1) * 100);
+      document.getElementById('dashAdjusted').textContent = Math.round(adj2024).toLocaleString('pl-PL');
+      document.getElementById('dashDelta').textContent =
+        `Δ vs PKB: ${delta >= 0 ? '+' : ''}${Math.round(delta).toLocaleString('pl-PL')} mld PLN (${pct >= 0 ? '+' : ''}${pct.toFixed(1)}%)`;
+      const pctEl = document.getElementById('dashNetPct');
+      pctEl.textContent = (pct >= 0 ? '+' : '') + pct.toFixed(1) + '%';
+      pctEl.className = 'font-display text-2xl mt-1 font-mono ' + (pct >= 0 ? 'text-[var(--moss-700)]' : 'text-rose-700');
+    }
+    document.querySelectorAll('.dash-toggle').forEach(t => {
+      const cb = t.querySelector('input[type=checkbox]');
+      cb.addEventListener('change', () => {
+        corrections[t.dataset.key] = cb.checked;
+        applyCorrections();
+      });
+    });
+    applyCorrections();
+
+    // -------- Threshold global chart --------
+    const ctx = document.getElementById('thresholdChart').getContext('2d');
+    const years = [1950, 1955, 1960, 1965, 1970, 1975, 1978, 1980, 1985, 1990, 1995, 2000, 2005, 2010, 2015, 2020];
+    const gdpPC = [100, 118, 140, 168, 195, 220, 235, 245, 280, 320, 355, 400, 440, 470, 515, 560];
+    const gpiPC = [100, 115, 132, 152, 175, 200, 215, 218, 225, 232, 238, 240, 245, 248, 252, 255];
+
+    const moss = '#3b6e37';
+    const ink = '#0f1411';
+    const grad2 = ctx.createLinearGradient(0, 0, 0, 300);
+    grad2.addColorStop(0, 'rgba(59,110,55,.22)');
+    grad2.addColorStop(1, 'rgba(59,110,55,0)');
+
+    new Chart(ctx, {
+      type: 'line',
+      data: {
+        labels: years,
+        datasets: [
+          { label: 'PKB per capita (świat)', data: gdpPC, borderColor: ink, borderWidth: 2, tension: .35, pointRadius: 0, pointHoverRadius: 5 },
+          { label: 'GPI per capita', data: gpiPC, borderColor: moss, backgroundColor: grad2, fill: true, borderWidth: 2.5, tension: .35, pointRadius: 0, pointHoverRadius: 5 }
+        ]
+      },
+      options: {
+        responsive: true,
+        maintainAspectRatio: false,
+        animation: { duration: 1400, easing: 'easeOutCubic' },
+        interaction: { mode: 'index', intersect: false },
+        plugins: {
+          legend: { display: false },
+          tooltip: {
+            backgroundColor: '#0f1411', titleColor: '#fff', bodyColor: '#e3eee2',
+            borderColor: '#2f562d', borderWidth: 1, padding: 10,
+            callbacks: { title: items => 'Rok ' + items[0].label, label: ctx => ` ${ctx.dataset.label}: ${ctx.parsed.y}` }
+          },
+        },
+        scales: {
+          x: { grid: { color: 'rgba(15,20,17,.06)' }, ticks: { color: '#6b7065' } },
+          y: { grid: { color: 'rgba(15,20,17,.06)' }, ticks: { color: '#6b7065' } }
+        }
+      },
+      plugins: [{
+        id: 'thresholdLine',
+        afterDraw(chart) {
+          const x = chart.scales.x.getPixelForValue(1978);
+          const top = chart.chartArea.top;
+          const bottom = chart.chartArea.bottom;
+          const c = chart.ctx;
+          c.save();
+          c.beginPath();
+          c.setLineDash([4, 4]);
+          c.strokeStyle = 'rgba(15,20,17,.35)';
+          c.moveTo(x, top); c.lineTo(x, bottom); c.stroke();
+          c.setLineDash([]);
+          c.fillStyle = '#2f562d';
+          c.font = '600 11px Inter';
+          c.fillText('1978 — punkt rozbieżności', x + 6, top + 14);
+          c.restore();
+        }
+      }]
+    });
+  </script>
+</body>
+
+</html>
